@@ -1,0 +1,925 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Users, BookOpen, Calendar, ClipboardList, 
+  BarChart, Download, Upload, CheckSquare, 
+  Camera, Save, Menu, X, CheckCircle, Trash2, 
+  PlusCircle, UserPlus, Eye, ArrowLeft, Image as ImageIcon,
+  LogOut, Lock, User, Key, CalendarDays, Search, Database, AlertTriangle, Filter, Calculator, Settings
+} from 'lucide-react';
+
+// --- DATA MASTER & KONFIGURASI ---
+
+const KELAS_LIST = ['VIIA', 'VIIB', 'VIIC', 'VIIIA', 'VIIIB', 'IXA', 'IXB'];
+const HARI_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+const JENIS_NILAI = [
+  { id: 'formatif', label: 'Nilai Formatif' },
+  { id: 'sumatif_akhir', label: 'Sumatif Akhir' },
+  { id: 'sts', label: 'STS' },
+  { id: 'sas', label: 'SAS' }
+];
+
+const JENIS_PELANGGARAN = [
+  "Tidak Memakai Sepatu",
+  "Baju Dikeluarkan",
+  "Meninggalkan Kelas",
+  "Merokok",
+  "Atribut Tidak Lengkap",
+  "Terlambat",
+  "Lainnya"
+];
+
+// --- DATABASE GURU (Login & Mapel) ---
+const GURU_DB = [
+  { nama: "Hj. Retno Sulistiowati, S.H", nip: "197204212008012012", mapels: ["Kepala Sekolah"] },
+  { nama: "Parmiatun, S.Pd", nip: "196703251995122003", mapels: ["IPA", "Informatika"] },
+  { nama: "Juni Santoso, S.Pd", nip: "197006011998021002", mapels: ["IPS"] },
+  { nama: "Trituwuh Kantirahayu, S.Pd", nip: "196710172005012008", mapels: ["Bahasa Indonesia"] },
+  { nama: "Sri Wahyuni, S.Pd", nip: "197208012008012019", mapels: ["Matematika", "Informatika"] },
+  { nama: "Silvia Kristanti, S.Pd", nip: "197812252008012016", mapels: ["Matematika", "Informatika"] },
+  { nama: "Laili Fauziah, S.Pd", nip: "197602172008012014", mapels: ["Bahasa Inggris", "Bahasa Daerah"] },
+  { nama: "Auliyah, M.Pd", nip: "198305102009032013", mapels: ["IPA"] },
+  { nama: "Hendrotriyo Priambodo, S.Pd, Gr", nip: "198811282017081001", mapels: ["Seni Budaya"] },
+  { nama: "Ifa Fajariyah, S.Pd", nip: "9757761662300052", mapels: ["Bahasa Inggris", "P. Agama Islam"] }, 
+  { nama: "Devri Lucy Lohlentari, S.Pd", nip: "198612202022212019", mapels: ["Penjaskes"] },
+  { nama: "Ahmad Ziad Zabadi, S.Pd", nip: "199012112022211016", mapels: ["PKn"] },
+  { nama: "Ika Kartini, S.Pd", nip: "198411182025212010", mapels: ["Bahasa Inggris", "Bahasa Indonesia"] },
+  { nama: "Imam Busairi, S.Pd", nip: "14355757659200022", mapels: ["IPS", "P. Agama Islam"] } 
+];
+
+// --- DATABASE SISWA ---
+const STUDENT_DB = {
+  'VIIA': ["ABDUL QODIR", "ACH. SYUKRON ABDUL MU'IN", "ACHMAD ZEINI ROMLI", "ADDAUR ROQI", "ADELIA SALSABILA", "FAHREZA VANAMA SEGARA", "M. ILZAM KHOIRUL MUTTAKIN", "MAGHFIROH", "MARIA RUKMANA", "MOHAMMAD RIDWAN", "MOHAMMAD USYAIRON", "MOHAMMAD ZAINURI", "MUH. FAYYAT RIFQI", "MUHAMMAD ASROFIL ANAM", "MUHAMMAD ZIDNI NAFIK", "MUHAMMAT RAHMAT HIDAYAT", "REGINA SAITA DWI RAMADANI", "ROHMATUL JANNAH", "ROMADINATUS SHOLEHA", "SHINTA ALIYA PUTRI HIDAYAT", "YUNI LILIS MANTOFA"],
+  'VIIB': ["AFRIEL PUTRA PRATAMA", "AHMAD ABDUL AZIS", "AHMAD ALFARISI PUTRA PRATAMA", "AHMAD FANDI RIFDILLA HIDAYATULLAH", "AHMAD ROMADANI", "AURA PUTRI HARIYADI", "BILQIS JUWITA ROHMA", "MAULANA ZIDNA ALFA HASAN", "MIFBAHUS ABRORI", "MIFTAHUL ARIFIN", "MUHAMMAD FATIR PUTRA DAFA", "MUHAMMAD FEBRIANSYAH AL ZIKRI", "MUHAMMAD HAIDAR ALIB KENZIE", "MUHAMMAD IBAS BAHTIAR", "NAQYATUL MAISYAH", "NIKEISHA AINUNNISSA", "NUR AINI ZAHROTUL HASANAH", "NUR AURATUS ZAHROTUL JANNAH", "RAFAEL VALERIANT CKADAFI", "SINTA DWI SAFITRI", "SITI KHOLIFATUL AULIYA", "SITTI RATNA", "SOHIBIL HABBI BABIL LEBARAN"],
+  'VIIC': ["AHMAD YUHSIN ADABI", "ABDUL HAYYI", "AHMAD ZAUQI MADANI", "ALAIK FARHAN ABADAN", "ALIF RISQI RAMADANI", "FINDIA", "FITRI ZAKIYATUZ ZILMI", "HARISATUL HOTIMA", "JAZI LURRAHMAH", "MOCH. RIKZA NOUVAL MAULANA", "MOH. ALI DWI TOFAN FIRDAUS", "Mohammad Hosin", "MUHAMMAD IRFAN HANAFI", "MUHAMMAD RIDHO BAIROHMAN", "MUHAMMAD SULTHON SULAIMAN", "MUHAMMAD ZAINURROFIQI", "NUR KHOLILATUS SYARIFAH", "PUTRI ANA FATMALA", "REGINA ROFILA", "TITIK WULANDARI", "VILZA NAQUITA PUTRI JANUARY", "WAHYU ADHIL MAULANA", "YAZIDUL IRFAN"],
+  'VIIIA': ["AMIDA LAILATUL FIRDAUS", "DIEGO NOVSANDULASH PUTRA M", "DWI INDRA SAPUTRA", "FARAH ALIVIA ANGGARAINI", "FATIMAH ZAHRO", "FEBRIYAN WAHYUDI", "FITRI AMALIA", "HOIRUL REZA RAMADANI", "M.AIDIL WALFITRA", "M.HASAN", "MOCH.ALFAN ALFARADO", "MOCH.BASYARUDDIN AINUR ROFIQ", "MOH.ABI RAMDHAN", "MOH.FAIZ MADANI", "MOHAMMAT ANDIKA MAULANA ISHAQ", "MUHAMMAD AZRIEL ANAS", "MUHAMMAD IRFAN ARAFI", "RIZQY AHMAD BAKHAR", "SITI ZULAIKHA", "SRI WULANDARI", "ZAKIYATUS ZAHRO", "MOH. KHOLIL RAMADHANI"],
+  'VIIIB': ["ADDUS SALAM", "AISYATUL HABIBAH", "ANAL HAQ", "DAVIAN IBRAHIM", "DEBY AMELIA SARI", "DESI ERINA NURMALA SARI", "EKA RAMADANI", "FADIL KHOIRUL ANAM", "FAJAROTUN AULIA", "FAQIH KHAIRIR RAHMAN", "IZZATUN LATIFA", "KHUDRI ZAID AFFAN", "LALU MESSI KHAMAENI", "MOCH.SULTAN", "MOH.ILZAM ABRORI", "MOHAMMAD NAZRIL ALFARIZI", "MUH.NAYLUL MAROM", "MUHAMMAD MUZAMMIL FARDI", "SHINTA AGUSTINA RAMADHANI", "ULFIATUL HASANAH", "MOH. KHOIRUL MALIK"],
+  'IXA': ["Abdul Malik", "Alfiatus Soleha", "Atin nafisa Sukma", "Dika Chandra Winata", "Dila Amelia", "Dinda Utami Rizqi", "Farel Putra Ariansyah", "Filza Amaniya", "Iqro'atil Maulana", "Khoirul Anam", "Lisandra Reza Pahlevi", "Magfirotul Mardiyah", "Moh. Aidil Aliyansyah", "Moh. Saiful Ridho", "Moh. Zainur Rahman", "Mohammad Yusril Maulana Afandi", "Muhammad Kholiqus Salam", "Rafelatus Sholeha", "Regina Putri Ramadhani", "Rofiqotul Jannah"],
+  'IXB': ["Adelia Indana Zulva", "Agus Zeini", "Ananda Tri Suci Putri", "Ani Sa'ul Kamila", "Citra Aulia Mardhatillah", "Faisul Mu'in", "Haydar Kamil Hakim", "Muhammad Abror Anam", "Muhammad Hobbi", "Muhammad Rizal Al Farizi", "Muhammad Wahyudi", "Navira Zuroida", "Nur Aini", "Nur Holifah", "Pranada Firqi", "Regina Syarifah", "Rifan Adi Roziki", "Sarifatul Jannah", "Siti Nayla Efa Rosiana", "Hadi"]
+};
+
+// Helper Gender
+const guessGender = (name) => {
+  const lowerName = name.toLowerCase();
+  const femaleKeywords = ['putri', 'siti', 'nur', 'regina', 'sinta', 'shinta', 'ayu', 'ananda', 'amelia', 'fatimah', 'zahro', 'aisyah', 'fitri', 'wulandari', 'silvia', 'laili', 'ifa', 'ika', 'auliyah'];
+  return femaleKeywords.some(keyword => lowerName.includes(keyword)) ? 'P' : 'L';
+};
+
+const generateStudents = () => {
+  const students = {};
+  KELAS_LIST.forEach(kelas => {
+    students[kelas] = (STUDENT_DB[kelas] || []).map((nama, i) => ({
+      id: `${kelas}-${i + 1}`,
+      nama: nama,
+      gender: guessGender(nama)
+    }));
+  });
+  return students;
+};
+
+const compressImage = (file) => {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target.result;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 800;
+        const scaleSize = MAX_WIDTH / img.width;
+        canvas.width = MAX_WIDTH;
+        canvas.height = img.height * scaleSize;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.7));
+      };
+    };
+  });
+};
+
+const downloadCSV = (content, filename) => {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  link.click();
+};
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState(null); 
+  const [selectedGuruNip, setSelectedGuruNip] = useState(''); 
+  const [password, setPassword] = useState(''); 
+  
+  const [activeTab, setActiveTab] = useState('absensi');
+  const [selectedKelas, setSelectedKelas] = useState('VIIA');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // Data State
+  const [studentsData, setStudentsData] = useState(generateStudents()); 
+  const [attendance, setAttendance] = useState({});
+  const [grades, setGrades] = useState({});
+  const [gradeDates, setGradeDates] = useState({}); 
+  const [prayerAttendance, setPrayerAttendance] = useState({});
+  const [prayerPhotos, setPrayerPhotos] = useState({}); 
+  const [journals, setJournals] = useState([]);
+  const [schedules, setSchedules] = useState({}); 
+  const [violations, setViolations] = useState([]); 
+  const [notification, setNotification] = useState(null);
+
+  const showNotif = (msg) => {
+    setNotification(msg);
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (!selectedGuruNip) {
+      showNotif("Silahkan pilih nama Guru terlebih dahulu.");
+      return;
+    }
+    if (password !== '12345') {
+      showNotif("Password Salah!");
+      return;
+    }
+    const guru = GURU_DB.find(g => g.nip === selectedGuruNip);
+    if (guru) {
+      setCurrentUser(guru);
+      showNotif(`Selamat Datang, ${guru.nama}`);
+    } else {
+      showNotif("Data guru tidak ditemukan.");
+    }
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setSelectedGuruNip('');
+    setPassword('');
+  };
+
+  // --- LOGIN SCREEN ---
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-900 to-blue-700 flex items-center justify-center p-4 font-sans">
+        {notification && <div className="fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-xl shadow-xl z-50 animate-bounce font-bold text-sm">{notification}</div>}
+        <div className="bg-white w-full max-w-md p-6 md:p-8 rounded-2xl shadow-2xl">
+          <div className="text-center mb-8">
+            <div className="mx-auto mb-6 w-32 h-32 flex items-center justify-center bg-blue-50 rounded-full p-4 shadow-inner">
+                <img 
+                  src="https://nasty-plum-7spsfkmkay.edgeone.app/LOGO%20SMPN%201%20JANGKAR.png" 
+                  alt="Logo SMPN 1 Jangkar" 
+                  className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
+                  onError={(e) => {
+                    e.target.onerror = null; 
+                    e.target.src = "https://cdn-icons-png.flaticon.com/512/3413/3413535.png";
+                  }}
+                />
+            </div>
+            <h1 className="text-xl md:text-2xl font-extrabold text-gray-800 tracking-tight">SIMS SMPN 1 JANGKAR</h1>
+            <p className="text-sm text-gray-500 mt-2">Sistem Informasi Manajemen Sekolah</p>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Pilih Nama Guru</label>
+              <div className="relative">
+                <User className="absolute left-3 top-3.5 text-gray-400" size={18}/>
+                <select 
+                  value={selectedGuruNip}
+                  onChange={(e) => setSelectedGuruNip(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition appearance-none bg-white text-gray-700 text-sm"
+                >
+                  <option value="">-- Silahkan Pilih Nama --</option>
+                  {GURU_DB.map((guru) => (
+                    <option key={guru.nip} value={guru.nip}>
+                      {guru.nama}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Password</label>
+              <div className="relative">
+                <Key className="absolute left-3 top-3.5 text-gray-400" size={18}/>
+                <input 
+                  type="password" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-sm"
+                  placeholder="Masukkan Password"
+                />
+              </div>
+              <p className="text-xs text-gray-400 mt-1 text-right italic">Default: 12345</p>
+            </div>
+            <button type="submit" className="w-full bg-blue-700 text-white py-3.5 rounded-xl font-bold hover:bg-blue-800 transition shadow-lg transform active:scale-[0.98] mt-4 text-sm md:text-base">
+              MASUK APLIKASI
+            </button>
+          </form>
+          <div className="mt-8 pt-6 border-t border-gray-100 text-center text-xs text-gray-400 font-medium">
+            &copy; 2024 SMPN 1 Jangkar
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Helper Key Generator ---
+  const getTeacherKey = (baseKey) => `${currentUser.nip}-${baseKey}`;
+
+  // --- KOMPONEN FITUR ---
+
+  const DataSiswaPage = () => {
+    const [newName, setNewName] = useState('');
+    const [newGender, setNewGender] = useState('L');
+    const [newClass, setNewClass] = useState(selectedKelas);
+
+    const handleAddStudent = (e) => {
+      e.preventDefault();
+      if (!newName.trim()) { showNotif("Nama tidak boleh kosong!"); return; }
+      const newStudent = { id: `manual-${Date.now()}`, nama: newName.toUpperCase(), gender: newGender };
+      setStudentsData(prev => ({ ...prev, [newClass]: [...(prev[newClass] || []), newStudent] }));
+      showNotif(`Siswa berhasil ditambahkan`);
+      setNewName('');
+    };
+
+    const handleDeleteStudent = (kelas, id) => {
+        if(window.confirm("Yakin hapus?")) {
+            setStudentsData(prev => ({ ...prev, [kelas]: prev[kelas].filter(s => s.id !== id) }));
+            showNotif("Dihapus.");
+        }
+    }
+
+    return (
+      <div className="space-y-6">
+        <h2 className="text-xl md:text-2xl font-bold text-gray-800">Manajemen Data Siswa</h2>
+        <div className="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-blue-100">
+            <h3 className="font-bold text-base md:text-lg mb-4 flex items-center gap-2 text-blue-800"><UserPlus size={20}/> Tambah Siswa</h3>
+            <form onSubmit={handleAddStudent} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div className="md:col-span-2">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 uppercase text-sm" placeholder="Nama..."/>
+                </div>
+                <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">Kelas</label>
+                    <select value={newClass} onChange={(e) => setNewClass(e.target.value)} className="w-full px-3 py-2 border rounded-lg bg-white text-sm">{KELAS_LIST.map(k => <option key={k} value={k}>{k}</option>)}</select>
+                </div>
+                <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">Gender</label>
+                    <select value={newGender} onChange={(e) => setNewGender(e.target.value)} className="w-full px-3 py-2 border rounded-lg bg-white text-sm"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>
+                </div>
+                <button type="submit" className="md:col-span-4 bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 flex items-center justify-center gap-2 text-sm"><PlusCircle size={18}/> Simpan</button>
+            </form>
+        </div>
+        <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+          <div className="p-4 bg-gray-50 border-b flex justify-between items-center">
+              <h3 className="font-bold text-gray-700 text-sm md:text-base">Daftar Siswa {selectedKelas}</h3>
+              <span className="text-xs font-medium bg-blue-100 text-blue-800 px-2 py-1 rounded-full">{studentsData[selectedKelas]?.length || 0} Siswa</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+                <thead className="bg-gray-50 border-b"><tr><th className="p-3 w-10 text-xs font-bold text-gray-600">No</th><th className="p-3 text-xs font-bold text-gray-600">Nama</th><th className="p-3 text-xs font-bold text-gray-600">L/P</th><th className="p-3 text-xs font-bold text-gray-600 text-center">Aksi</th></tr></thead>
+                <tbody>
+                {studentsData[selectedKelas]?.map((siswa, idx) => (
+                    <tr key={siswa.id} className="border-b hover:bg-gray-50">
+                    <td className="p-3 text-gray-400 text-xs">{idx + 1}</td>
+                    <td className="p-3 font-medium text-xs md:text-sm">{siswa.nama}</td>
+                    <td className="p-3"><span className={`px-2 py-1 rounded text-[10px] font-bold ${siswa.gender === 'L' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'}`}>{siswa.gender}</span></td>
+                    <td className="p-3 text-center"><button onClick={() => handleDeleteStudent(selectedKelas, siswa.id)} className="text-red-400 hover:text-red-600 p-1 rounded-lg"><Trash2 size={16}/></button></td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const AbsensiPage = () => {
+    const today = new Date().toISOString().split('T')[0];
+    const handleStatus = (id, status) => setAttendance(prev => ({ ...prev, [getTeacherKey(`${today}-${selectedKelas}-${id}`)]: status }));
+    const markAll = () => {
+      const updates = {};
+      studentsData[selectedKelas].forEach(s => updates[getTeacherKey(`${today}-${selectedKelas}-${s.id}`)] = 'Hadir');
+      setAttendance(prev => ({ ...prev, ...updates }));
+    };
+    const handleSave = () => showNotif(`Data Absensi Disimpan!`);
+
+    return (
+      <div className="space-y-4 md:space-y-6">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-3">
+          <h2 className="text-xl font-bold text-gray-800">Absensi: {selectedKelas}</h2>
+          <button onClick={markAll} className="w-full md:w-auto bg-green-600 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm shadow-sm active:scale-95 transition"><CheckSquare size={18}/> Hadir Semua</button>
+        </div>
+        <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+                <thead className="bg-gray-50 border-b"><tr><th className="p-3 text-xs md:text-sm font-bold text-gray-600">Nama</th><th className="p-3 text-center text-xs md:text-sm font-bold text-gray-600">Status</th></tr></thead>
+                <tbody>
+                {studentsData[selectedKelas].map(s => {
+                    const status = attendance[getTeacherKey(`${today}-${selectedKelas}-${s.id}`)] || '';
+                    return (
+                    <tr key={s.id} className="border-b">
+                        <td className="p-3 font-medium text-xs md:text-sm">{s.nama}</td>
+                        <td className="p-3">
+                            <div className="flex justify-center gap-1 md:gap-2 flex-wrap">
+                                {['Hadir', 'Sakit', 'Ijin', 'Alfa'].map(opt => {
+                                    let btnClass = 'bg-gray-100 text-gray-500 border border-gray-200';
+                                    if (status === opt) {
+                                        if(opt === 'Hadir') btnClass = 'bg-green-600 text-white border-green-600';
+                                        else if(opt === 'Sakit') btnClass = 'bg-blue-500 text-white border-blue-500';
+                                        else if(opt === 'Ijin') btnClass = 'bg-yellow-500 text-white border-yellow-500';
+                                        else if(opt === 'Alfa') btnClass = 'bg-red-600 text-white border-red-600';
+                                    }
+                                    return <button key={opt} onClick={() => handleStatus(s.id, opt)} className={`px-2 py-1 md:px-3 md:py-1 rounded text-[10px] md:text-xs font-bold transition-all duration-200 ${btnClass}`}>{opt}</button>
+                                })}
+                            </div>
+                        </td>
+                    </tr>
+                    );
+                })}
+                </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="fixed bottom-4 right-4 md:static md:flex md:justify-end z-30">
+           <button onClick={handleSave} className="bg-blue-700 text-white px-4 py-3 md:px-6 md:py-3 rounded-full md:rounded-xl font-bold shadow-lg flex items-center gap-2 hover:bg-blue-800 transition active:scale-95">
+             <Save size={20}/> <span className="hidden md:inline">Simpan Data Absensi</span><span className="md:hidden">Simpan</span>
+           </button>
+        </div>
+      </div>
+    );
+  };
+
+  const NilaiPage = () => {
+    const [type, setType] = useState('formatif');
+    
+    // Hitung Rata-rata Kelas untuk Tipe Nilai yang dipilih
+    const calculateClassAverage = () => {
+        const gradesList = studentsData[selectedKelas].map(s => {
+            const val = grades[getTeacherKey(`${type}-${selectedKelas}-${s.id}`)];
+            return val ? parseFloat(val) : 0;
+        }).filter(v => v > 0);
+        
+        if (gradesList.length === 0) return 0;
+        const sum = gradesList.reduce((a, b) => a + b, 0);
+        return (sum / gradesList.length).toFixed(1);
+    };
+
+    const classAverage = calculateClassAverage();
+
+    const handleSaveNilai = () => {
+        const todayStr = new Date().toLocaleDateString('id-ID');
+        setGradeDates(prev => ({ ...prev, [getTeacherKey(`${type}-${selectedKelas}`)]: todayStr }));
+        showNotif(`Nilai disimpan.`);
+    };
+
+    return (
+      <div className="space-y-4 md:space-y-6">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+            <h2 className="text-xl font-bold">Input Nilai: {selectedKelas}</h2>
+            
+            <div className="flex items-center gap-3">
+                <div className="bg-blue-50 text-blue-800 px-3 py-1.5 rounded-lg text-xs font-bold border border-blue-100 shadow-sm flex items-center gap-1">
+                    <Calculator size={14}/> Rata-rata: {classAverage}
+                </div>
+            </div>
+        </div>
+        
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          {JENIS_NILAI.map(t => (
+            <button key={t.id} onClick={() => setType(t.id)} className={`px-4 py-2 rounded-lg text-xs md:text-sm font-bold border whitespace-nowrap ${type === t.id ? 'bg-blue-600 text-white' : 'bg-white text-gray-600'}`}>{t.label}</button>
+          ))}
+        </div>
+        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+                <thead className="bg-gray-50 border-b"><tr><th className="p-3 text-xs md:text-sm font-bold">Nama</th><th className="p-3 w-32 md:w-40 text-xs md:text-sm font-bold">Nilai</th></tr></thead>
+                <tbody>
+                {studentsData[selectedKelas].map(s => {
+                    const key = getTeacherKey(`${type}-${selectedKelas}-${s.id}`);
+                    return (
+                        <tr key={s.id} className="border-b">
+                        <td className="p-3 font-medium text-xs md:text-sm">{s.nama}</td>
+                        <td className="p-3">
+                            <select
+                                className="w-full p-2 border rounded text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                                value={grades[key] || ''}
+                                onChange={(e) => setGrades({...grades, [key]: e.target.value})}
+                            >
+                                <option value="">- Nilai -</option>
+                                {Array.from({length: 101}, (_, i) => i).map(val => (
+                                    <option key={val} value={val}>{val}</option>
+                                ))}
+                            </select>
+                        </td>
+                        </tr>
+                    );
+                })}
+                </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="fixed bottom-4 right-4 md:static md:flex md:justify-end z-30">
+           <button onClick={handleSaveNilai} className="bg-blue-700 text-white px-4 py-3 md:px-6 md:py-3 rounded-full md:rounded-xl font-bold shadow-lg flex items-center gap-2 hover:bg-blue-800 transition active:scale-95"><Save size={20}/> <span className="hidden md:inline">Simpan Nilai</span><span className="md:hidden">Simpan</span></button>
+        </div>
+      </div>
+    );
+  };
+
+  const PelanggaranPage = () => {
+    const [form, setForm] = useState({ studentId: '', type: JENIS_PELANGGARAN[0], photo: null });
+    const today = new Date().toLocaleDateString('id-ID');
+
+    const handleSavePelanggaran = (e) => {
+        e.preventDefault();
+        if (!form.studentId) return showNotif("Pilih nama siswa!");
+        
+        const studentName = studentsData[selectedKelas].find(s => s.id === form.studentId)?.nama;
+        const newViolation = {
+            id: Date.now(),
+            date: today,
+            timestamp: new Date().toISOString(),
+            kelas: selectedKelas,
+            studentId: form.studentId,
+            studentName: studentName,
+            type: form.type,
+            photo: form.photo,
+            nip: currentUser.nip
+        };
+
+        setViolations([newViolation, ...violations]);
+        setForm({ studentId: '', type: JENIS_PELANGGARAN[0], photo: null });
+        showNotif("Pelanggaran Disimpan!");
+    };
+
+    return (
+      <div className="grid lg:grid-cols-3 gap-6">
+         <div className="lg:col-span-1 bg-white p-4 md:p-6 rounded-xl border shadow-sm h-fit space-y-4">
+            <h3 className="font-bold text-lg flex items-center gap-2 text-red-700"><AlertTriangle size={20}/> Input Pelanggaran</h3>
+            <form onSubmit={handleSavePelanggaran} className="space-y-3">
+                <div>
+                    <label className="text-xs font-bold text-gray-500 uppercase">Nama Siswa</label>
+                    <select className="w-full p-2 border rounded mt-1 bg-white text-sm" value={form.studentId} onChange={e => setForm({...form, studentId: e.target.value})}>
+                        <option value="">-- Pilih Siswa --</option>
+                        {studentsData[selectedKelas].map(s => <option key={s.id} value={s.id}>{s.nama}</option>)}
+                    </select>
+                </div>
+                <div>
+                    <label className="text-xs font-bold text-gray-500 uppercase">Jenis Pelanggaran</label>
+                    <select className="w-full p-2 border rounded mt-1 bg-white text-sm" value={form.type} onChange={e => setForm({...form, type: e.target.value})}>
+                        {JENIS_PELANGGARAN.map((p, i) => <option key={i} value={p}>{p}</option>)}
+                    </select>
+                </div>
+                <label className="block border-2 border-dashed p-4 rounded-lg text-center cursor-pointer hover:bg-gray-50 active:bg-gray-100 transition">
+                    <Camera size={20} className="mx-auto text-gray-400 mb-1"/>
+                    <span className="text-xs text-gray-500">{form.photo ? "Foto Siap" : "Upload Bukti Foto"}</span>
+                    <input type="file" className="hidden" accept="image/*" onChange={async e => setForm({...form, photo: await compressImage(e.target.files[0])})}/>
+                </label>
+                <button type="submit" className="w-full bg-red-600 text-white py-2.5 rounded-lg font-bold shadow-md hover:bg-red-700 transition text-sm">Simpan Pelanggaran</button>
+            </form>
+         </div>
+
+         <div className="lg:col-span-2 space-y-4">
+            <h3 className="font-bold text-lg text-gray-800">Riwayat Pelanggaran</h3>
+            <div className="space-y-3">
+                {violations.filter(v => v.kelas === selectedKelas && v.nip === currentUser.nip).length === 0 ? (
+                    <div className="p-6 text-center text-gray-400 italic bg-white rounded-xl border border-dashed text-sm">Belum ada data pelanggaran.</div>
+                ) : (
+                    violations.filter(v => v.kelas === selectedKelas && v.nip === currentUser.nip).map(v => (
+                        <div key={v.id} className="bg-white p-3 md:p-4 rounded-xl border shadow-sm flex items-start gap-3 md:gap-4">
+                            {v.photo ? (
+                                <img src={v.photo} className="w-16 h-16 md:w-20 md:h-20 object-cover rounded-lg border bg-gray-100"/>
+                            ) : (
+                                <div className="w-16 h-16 md:w-20 md:h-20 bg-gray-100 rounded-lg flex items-center justify-center text-[10px] text-gray-400">No Foto</div>
+                            )}
+                            <div className="flex-1 min-w-0">
+                                <div className="flex justify-between items-start">
+                                    <h4 className="font-bold text-red-700 text-sm md:text-base truncate">{v.studentName}</h4>
+                                    <span className="text-[10px] md:text-xs text-gray-500 whitespace-nowrap ml-2">{v.date}</span>
+                                </div>
+                                <p className="text-xs md:text-sm font-medium text-gray-800 mt-1">{v.type}</p>
+                            </div>
+                        </div>
+                    ))
+                )}
+            </div>
+         </div>
+      </div>
+    );
+  };
+
+  const SholatPage = () => {
+    const today = new Date().toISOString().split('T')[0];
+    const photoKey = getTeacherKey(`${today}-${selectedKelas}`);
+    const handleStatus = (id, status) => setPrayerAttendance(prev => ({ ...prev, [getTeacherKey(`${today}-${selectedKelas}-${id}`)]: status }));
+    const markAll = () => {
+      const updates = {};
+      studentsData[selectedKelas].forEach(s => updates[getTeacherKey(`${today}-${selectedKelas}-${s.id}`)] = 'Sholat');
+      setPrayerAttendance(prev => ({ ...prev, ...updates }));
+    };
+    const handleSaveSholat = () => showNotif(`Data Sholat Disimpan!`);
+
+    return (
+      <div className="space-y-4 md:space-y-6">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-3">
+          <h2 className="text-xl font-bold">Absensi Sholat: {selectedKelas}</h2>
+          <button onClick={markAll} className="w-full md:w-auto bg-green-600 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm active:scale-95 transition"><CheckSquare size={18}/> Sholat Semua</button>
+        </div>
+        <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+                <thead className="bg-gray-50 border-b"><tr><th className="p-3 text-xs md:text-sm font-bold">Nama</th><th className="p-3 text-center text-xs md:text-sm font-bold">Status</th></tr></thead>
+                <tbody>
+                {studentsData[selectedKelas].map(s => {
+                    const status = prayerAttendance[getTeacherKey(`${today}-${selectedKelas}-${s.id}`)] || '';
+                    return (
+                    <tr key={s.id} className="border-b">
+                        <td className="p-3 font-medium text-xs md:text-sm">{s.nama}</td>
+                        <td className="p-3 text-center">
+                            <div className="flex justify-center gap-1 md:gap-2 flex-wrap">
+                                {['Sholat', 'Tidak', 'Haid'].map(opt => (
+                                    <button key={opt} onClick={() => handleStatus(s.id, opt)} className={`px-2 py-1 md:px-3 md:py-1 rounded text-[10px] md:text-xs font-bold transition ${status === opt ? (opt === 'Haid' ? 'bg-pink-600 text-white' : 'bg-teal-600 text-white') : 'bg-gray-100 text-gray-600'}`}>{opt}</button>
+                                ))}
+                            </div>
+                        </td>
+                    </tr>
+                    );
+                })}
+                </tbody>
+            </table>
+          </div>
+        </div>
+        
+        {/* Dokumentasi */}
+        <div className="bg-white p-4 rounded-xl border shadow-sm space-y-3">
+          <h3 className="font-bold text-sm flex items-center gap-2"><ImageIcon size={18}/> Dokumentasi</h3>
+          <div className="flex gap-3 items-center">
+            <label className="flex-1 cursor-pointer bg-blue-50 text-blue-700 px-2 py-3 border-2 border-dashed border-blue-200 rounded-lg text-center hover:bg-blue-100 transition active:bg-blue-200">
+              <Camera className="mx-auto mb-1" size={20}/> 
+              <span className="text-xs">Ambil Foto</span>
+              <input type="file" className="hidden" accept="image/*" onChange={async (e) => {
+                const file = e.target.files[0];
+                if(file) {
+                  const comp = await compressImage(file);
+                  setPrayerPhotos({...prayerPhotos, [photoKey]: comp});
+                  showNotif("Foto siap!");
+                }
+              }}/>
+            </label>
+            {prayerPhotos[photoKey] && (
+              <img src={prayerPhotos[photoKey]} className="w-16 h-16 object-cover rounded-lg border shadow-sm"/>
+            )}
+          </div>
+        </div>
+
+        <div className="fixed bottom-4 right-4 md:static md:flex md:justify-end z-30">
+           <button onClick={handleSaveSholat} className="bg-teal-600 text-white px-4 py-3 md:px-6 md:py-3 rounded-full md:rounded-xl font-bold shadow-lg flex items-center gap-2 hover:bg-teal-700 transition active:scale-95"><Save size={20}/> <span className="hidden md:inline">Simpan Data Sholat</span><span className="md:hidden">Simpan</span></button>
+        </div>
+      </div>
+    );
+  };
+
+  const JurnalPage = () => {
+    const [entry, setEntry] = useState({ materi: '', jamKe: '', foto: null, mapel: currentUser.mapels[0] });
+
+    const handleSubmit = (e) => {
+      e.preventDefault();
+      if(!entry.materi || !entry.jamKe) return alert("Isi Materi!");
+      const newJurnal = {
+        id: Date.now(),
+        date: new Date().toLocaleDateString('id-ID'),
+        kelas: selectedKelas,
+        guru: currentUser.nama,
+        nip: currentUser.nip,
+        ...entry
+      };
+      setJournals([newJurnal, ...journals]);
+      setEntry({ ...entry, materi: '', jamKe: '', foto: null });
+      showNotif("Jurnal disimpan!");
+    };
+
+    return (
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-1 bg-white p-4 md:p-6 rounded-xl border shadow-sm h-fit space-y-4">
+          <h3 className="font-bold text-lg flex items-center gap-2"><BookOpen size={20}/> Isi Jurnal</h3>
+          <div className="p-3 bg-blue-50 rounded-lg border border-blue-100 text-xs">
+             <div className="font-bold text-blue-900">{currentUser.nama}</div>
+             <div className="text-blue-600">{currentUser.nip}</div>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div>
+              <label className="text-xs font-bold text-gray-500 uppercase">Mapel</label>
+              <select className="w-full p-2 border rounded mt-1 bg-white text-sm" value={entry.mapel} onChange={(e) => setEntry({...entry, mapel: e.target.value})}>
+                {currentUser.mapels.map((m, i) => <option key={i} value={m}>{m}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-500 uppercase">Jam & Materi</label>
+              <input type="text" className="w-full p-2 border rounded mt-1 mb-2 text-sm" placeholder="Jam Ke (Cth: 1-2)" value={entry.jamKe} onChange={e => setEntry({...entry, jamKe: e.target.value})}/>
+              <textarea className="w-full p-2 border rounded text-sm" rows="3" placeholder="Materi yang diajarkan..." value={entry.materi} onChange={e => setEntry({...entry, materi: e.target.value})}></textarea>
+            </div>
+            <label className="block border-2 border-dashed p-3 rounded-lg text-center cursor-pointer hover:bg-gray-50 active:bg-gray-100">
+              <Camera size={20} className="mx-auto text-gray-400 mb-1"/><span className="text-xs text-gray-500">{entry.foto ? "Foto siap" : "Upload Dokumentasi"}</span>
+              <input type="file" className="hidden" accept="image/*" onChange={async e => setEntry({...entry, foto: await compressImage(e.target.files[0])})}/>
+            </label>
+            <button type="submit" className="w-full bg-blue-700 text-white py-2.5 rounded-lg font-bold shadow-md hover:bg-blue-800 transition text-sm">Simpan Jurnal</button>
+          </form>
+        </div>
+        <div className="lg:col-span-2 space-y-3">
+          <h3 className="font-bold text-lg">Riwayat</h3>
+          {journals.filter(j => j.kelas === selectedKelas && j.nip === currentUser.nip).map(j => (
+            <div key={j.id} className="bg-white p-3 rounded-xl border shadow-sm flex gap-3">
+              {j.foto && <img src={j.foto} className="w-16 h-16 object-cover rounded-lg border"/>}
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-start">
+                  <h4 className="font-bold text-blue-700 text-sm">{j.mapel}</h4>
+                  <span className="text-[10px] bg-gray-100 px-2 py-1 rounded text-gray-500 font-bold whitespace-nowrap">{j.date}</span>
+                </div>
+                <div className="text-xs text-gray-500 mt-1">Jam: {j.jamKe}</div>
+                <p className="text-xs md:text-sm mt-1 text-gray-700 line-clamp-2 italic">"{j.materi}"</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const JadwalPage = () => {
+    const [inp, setInp] = useState({ hari: 'Senin', jam: '', mapel: '' });
+    const teacherSchedule = schedules[currentUser.nip] || {};
+    const classSchedule = teacherSchedule[selectedKelas] || {};
+
+    const handleAdd = (e) => {
+      e.preventDefault();
+      setSchedules(prev => ({
+          ...prev,
+          [currentUser.nip]: {
+              ...prev[currentUser.nip],
+              [selectedKelas]: {
+                  ...(prev[currentUser.nip]?.[selectedKelas] || {}),
+                  [inp.hari]: [...(prev[currentUser.nip]?.[selectedKelas]?.[inp.hari] || []), { id: Date.now(), ...inp }]
+              }
+          }
+      }));
+      setInp({...inp, jam: '', mapel: ''});
+    };
+
+    return (
+      <div className="space-y-6">
+        <h2 className="text-xl font-bold">Jadwal Pelajaran Saya</h2>
+        <div className="bg-white p-4 rounded-xl border shadow-sm">
+            <form onSubmit={handleAdd} className="flex flex-col gap-3">
+                <div className="grid grid-cols-2 gap-3">
+                    <div>
+                        <label className="text-xs font-bold text-gray-400">Hari</label>
+                        <select className="w-full p-2 border rounded mt-1 text-sm" value={inp.hari} onChange={e => setInp({...inp, hari: e.target.value})}>{HARI_LIST.map(h => <option key={h} value={h}>{h}</option>)}</select>
+                    </div>
+                    <div>
+                        <label className="text-xs font-bold text-gray-400">Jam</label>
+                        <input type="text" className="w-full p-2 border rounded mt-1 text-sm" placeholder="07.00 - 08.20" value={inp.jam} onChange={e => setInp({...inp, jam: e.target.value})}/>
+                    </div>
+                </div>
+                <div>
+                    <label className="text-xs font-bold text-gray-400">Mapel</label>
+                    <input type="text" className="w-full p-2 border rounded mt-1 text-sm" placeholder="Nama Mapel" value={inp.mapel} onChange={e => setInp({...inp, mapel: e.target.value})}/>
+                </div>
+                <button type="submit" className="bg-gray-800 text-white py-2 rounded-lg font-bold text-sm">Tambah Jadwal</button>
+            </form>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {HARI_LIST.map(h => (
+            <div key={h} className="bg-white p-3 rounded-xl border shadow-sm">
+              <h4 className="font-bold border-b pb-2 text-blue-700 text-sm">{h}</h4>
+              <ul className="mt-2 space-y-2">
+                {classSchedule[h]?.map(s => <li key={s.id} className="text-xs flex justify-between bg-gray-50 p-2 rounded"><span><b>{s.jam}</b> {s.mapel}</span></li>) || <li className="text-xs text-gray-400 italic">Kosong</li>}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const LaporanPage = () => {
+    const [view, setView] = useState('menu');
+    const [searchQuery, setSearchQuery] = useState(''); 
+    const today = new Date().toISOString().split('T')[0];
+
+    const filteredStudents = studentsData[selectedKelas].filter(s => s.nama.toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    // Filter Data per Guru
+    const filteredJournals = journals.filter(j => j.kelas === selectedKelas && j.nip === currentUser.nip && j.materi.toLowerCase().includes(searchQuery.toLowerCase()));
+    const filteredViolations = violations.filter(v => v.kelas === selectedKelas && v.nip === currentUser.nip && v.studentName.toLowerCase().includes(searchQuery.toLowerCase()));
+
+    const handleSetView = (newView) => { setView(newView); setSearchQuery(''); };
+
+    // CALCULATE STUDENT AVERAGE FOR REPORT
+    const calculateStudentAverage = (studentId) => {
+        let sum = 0;
+        let count = 0;
+        JENIS_NILAI.forEach(t => {
+            const val = grades[getTeacherKey(`${t.id}-${selectedKelas}-${studentId}`)];
+            if (val) {
+                sum += parseFloat(val);
+                count++;
+            }
+        });
+        return count > 0 ? (sum / count).toFixed(1) : '-';
+    };
+
+    return (
+      <div className="max-w-4xl mx-auto space-y-6 pb-20 md:pb-0">
+        <h2 className="text-xl font-bold text-center">Laporan: {currentUser.nama}</h2>
+        
+        {view === 'menu' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {[
+              { id: 'absensi', label: 'Rekap Absensi', icon: CheckSquare, color: 'text-green-600', bg: 'bg-green-50' },
+              { id: 'nilai', label: 'Rekap Nilai', icon: BarChart, color: 'text-blue-600', bg: 'bg-blue-50' },
+              { id: 'sholat', label: 'Rekap Sholat', icon: ImageIcon, color: 'text-teal-600', bg: 'bg-teal-50' },
+              { id: 'jurnal', label: 'Jurnal Guru', icon: BookOpen, color: 'text-purple-600', bg: 'bg-purple-50' },
+              { id: 'pelanggaran', label: 'Pelanggaran', icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-50' }
+            ].map(m => (
+              <div key={m.id} onClick={() => handleSetView(m.id)} className="bg-white p-4 rounded-xl border shadow-sm flex items-center justify-between active:bg-gray-50 transition cursor-pointer">
+                <div className="flex items-center gap-3">
+                  <div className={`p-3 rounded-xl ${m.bg} ${m.color}`}><m.icon size={20}/></div>
+                  <h3 className="font-bold text-gray-700 text-sm">{m.label}</h3>
+                </div>
+                <Eye size={18} className="text-gray-400"/>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="animate-in slide-in-from-right duration-300">
+            <div className="flex flex-col gap-3 mb-4">
+               <button onClick={() => handleSetView('menu')} className="self-start flex items-center gap-2 text-blue-600 font-bold text-sm"><ArrowLeft size={16}/> Kembali</button>
+               <div className="relative w-full">
+                  <Search className="absolute left-3 top-2.5 text-gray-400" size={16}/>
+                  <input type="text" placeholder="Cari nama..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-9 pr-4 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"/>
+               </div>
+            </div>
+            
+            {/* TABEL LAPORAN (RESPONSIVE WRAPPER) */}
+            <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+               {/* HEADER LAPORAN & DOWNLOAD BUTTON */}
+               <div className="p-3 bg-gray-50 border-b flex justify-between items-center">
+                  <h4 className="font-bold text-gray-800 text-xs uppercase tracking-wider">{view} {selectedKelas}</h4>
+                  <button onClick={() => downloadCSV("Data\n", 'Laporan.csv')} className="text-blue-700 font-bold text-xs flex items-center gap-1"><Download size={14}/> CSV</button>
+               </div>
+               
+               <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs md:text-sm whitespace-nowrap">
+                    <thead className="bg-gray-50 border-b">
+                        <tr>
+                            <th className="p-3">Nama</th>
+                            {view === 'nilai' ? (
+                                <>
+                                    <th className="p-3">Formatif</th>
+                                    <th className="p-3">Sumatif</th>
+                                    <th className="p-3">STS</th>
+                                    <th className="p-3">SAS</th>
+                                    <th className="p-3 font-bold text-blue-700">Rata-rata</th>
+                                </>
+                            ) : (
+                                <>
+                                    <th className="p-3">Detail 1</th>
+                                    <th className="p-3">Detail 2</th>
+                                </>
+                            )}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {view === 'absensi' && filteredStudents.map(s => (
+                            <tr key={s.id} className="border-b"><td className="p-3 font-medium">{s.nama}</td><td className="p-3 text-gray-500">{today}</td><td className="p-3">{attendance[getTeacherKey(`${today}-${selectedKelas}-${s.id}`)] || '-'}</td></tr>
+                        ))}
+                        
+                        {/* UPDATE: MATRIX TABLE FOR NILAI */}
+                        {view === 'nilai' && filteredStudents.map(s => (
+                            <tr key={s.id} className="border-b">
+                                <td className="p-3 font-medium">{s.nama}</td>
+                                <td className="p-3 text-center">{grades[getTeacherKey(`formatif-${selectedKelas}-${s.id}`)] || '-'}</td>
+                                <td className="p-3 text-center">{grades[getTeacherKey(`sumatif_akhir-${selectedKelas}-${s.id}`)] || '-'}</td>
+                                <td className="p-3 text-center">{grades[getTeacherKey(`sts-${selectedKelas}-${s.id}`)] || '-'}</td>
+                                <td className="p-3 text-center">{grades[getTeacherKey(`sas-${selectedKelas}-${s.id}`)] || '-'}</td>
+                                <td className="p-3 font-bold text-center text-blue-700">{calculateStudentAverage(s.id)}</td>
+                            </tr>
+                        ))}
+
+                        {view === 'sholat' && filteredStudents.map(s => (
+                            <tr key={s.id} className="border-b"><td className="p-3 font-medium">{s.nama}</td><td className="p-3">{today}</td><td className="p-3">{prayerAttendance[getTeacherKey(`${today}-${selectedKelas}-${s.id}`)] || '-'}</td></tr>
+                        ))}
+                        {view === 'jurnal' && filteredJournals.map(j => (
+                            <tr key={j.id} className="border-b"><td className="p-3 font-bold">{j.mapel}<br/><span className="font-normal text-gray-500">{j.materi}</span></td><td className="p-3">{j.jamKe}</td><td className="p-3">{j.kelas}</td></tr>
+                        ))}
+                        {view === 'pelanggaran' && filteredViolations.map(v => (
+                            <tr key={v.id} className="border-b"><td className="p-3 font-bold text-red-700">{v.studentName}</td><td className="p-3">{v.type}</td><td className="p-3">{v.date}</td></tr>
+                        ))}
+                    </tbody>
+                  </table>
+                  {(view === 'absensi' || view === 'nilai' || view === 'sholat') && filteredStudents.length === 0 && <p className="p-4 text-center text-xs text-gray-400">Tidak ada data.</p>}
+               </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row font-sans text-gray-800">
+      {notification && <div className="fixed top-4 right-4 bg-gray-900 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg md:rounded-2xl shadow-2xl z-50 animate-bounce text-xs md:text-sm max-w-[90%]">{notification}</div>}
+
+      {/* Header Mobile */}
+      <div className="md:hidden bg-blue-800 text-white p-4 flex justify-between items-center sticky top-0 z-40 shadow-md">
+        <div className="flex items-center gap-3">
+            <div className="bg-white p-1 rounded-full shadow-sm w-10 h-10 flex items-center justify-center overflow-hidden">
+              <img 
+                src="https://nasty-plum-7spsfkmkay.edgeone.app/LOGO%20SMPN%201%20JANGKAR.png" 
+                alt="Logo" 
+                className="w-full h-full object-contain"
+                onError={(e) => { e.target.style.display = 'none'; }}
+              />
+            </div>
+            <span className="font-bold text-sm tracking-wide">SMPN 1 JANGKAR</span>
+        </div>
+        <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-1 active:bg-blue-700 rounded transition">{mobileMenuOpen ? <X size={24}/> : <Menu size={24}/>}</button>
+      </div>
+
+      {/* Sidebar & Overlay */}
+      {mobileMenuOpen && <div className="fixed inset-0 bg-black/50 z-40 md:hidden" onClick={() => setMobileMenuOpen(false)}></div>}
+      
+      <aside className={`fixed md:static inset-y-0 left-0 z-50 w-64 bg-white border-r transform transition-transform duration-300 md:translate-x-0 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} shadow-2xl md:shadow-none flex flex-col`}>
+        <div className="p-6 border-b flex flex-col items-center text-center">
+          <div className="w-20 h-20 mb-3 bg-white rounded-full p-1 shadow-sm flex items-center justify-center">
+             <img 
+                src="https://nasty-plum-7spsfkmkay.edgeone.app/LOGO%20SMPN%201%20JANGKAR.png" 
+                alt="Logo Sekolah" 
+                className="w-full h-full object-contain"
+                onError={(e) => {
+                    e.target.onerror = null; 
+                    e.target.src = "https://cdn-icons-png.flaticon.com/512/3413/3413535.png";
+                }}
+             />
+          </div>
+          <h1 className="text-lg font-black text-blue-900 leading-tight">SIMS SCHOOL</h1>
+          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">SMPN 1 Jangkar</p>
+        </div>
+        
+        <div className="p-4 bg-blue-50 m-3 rounded-xl border border-blue-100 flex items-center gap-3">
+           <div className="bg-blue-200 p-2 rounded-full"><User size={20} className="text-blue-700"/></div>
+           <div className="overflow-hidden">
+              <p className="text-sm font-bold text-blue-900 truncate">{currentUser.nama}</p>
+              <p className="text-[10px] text-blue-600 truncate">{currentUser.nip}</p>
+           </div>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 space-y-1 py-2">
+          {[
+            { id: 'data_siswa', label: 'Data Siswa', icon: Users },
+            { id: 'absensi', label: 'Absensi Siswa', icon: Users },
+            { id: 'nilai', label: 'Input Nilai', icon: BarChart },
+            { id: 'sholat', label: 'Absensi Sholat', icon: CheckSquare },
+            { id: 'pelanggaran', label: 'Pelanggaran', icon: AlertTriangle },
+            { id: 'jurnal', label: 'Jurnal Guru', icon: BookOpen },
+            { id: 'jadwal', label: 'Jadwal Pelajaran', icon: Calendar },
+            { id: 'laporan', label: 'Laporan Rekap', icon: ClipboardList }
+          ].map(m => (
+            <button key={m.id} onClick={() => { setActiveTab(m.id); setMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm font-medium ${activeTab === m.id ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}><m.icon size={18}/> {m.label}</button>
+          ))}
+        </nav>
+
+        <div className="p-4 border-t">
+          <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 font-bold transition text-sm">
+             <LogOut size={18}/> Keluar
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 p-3 md:p-8 overflow-y-auto w-full">
+        {activeTab !== 'laporan' && (
+          <div className="mb-4 bg-white p-2 rounded-xl border shadow-sm flex items-center gap-2 overflow-x-auto no-scrollbar sticky top-0 md:static z-20">
+            <span className="text-[10px] font-black text-gray-400 uppercase ml-2 whitespace-nowrap">KELAS:</span>
+            <div className="flex gap-2">
+              {KELAS_LIST.map(k => <button key={k} onClick={() => setSelectedKelas(k)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${selectedKelas === k ? 'bg-blue-600 text-white shadow' : 'bg-gray-100 text-gray-600'}`}>{k}</button>)}
+            </div>
+          </div>
+        )}
+
+        <div className="animate-in fade-in duration-500 pb-20 md:pb-0">
+          {activeTab === 'data_siswa' && <DataSiswaPage />}
+          {activeTab === 'absensi' && <AbsensiPage />}
+          {activeTab === 'nilai' && <NilaiPage />}
+          {activeTab === 'sholat' && <SholatPage />}
+          {activeTab === 'pelanggaran' && <PelanggaranPage />}
+          {activeTab === 'jurnal' && <JurnalPage />}
+          {activeTab === 'jadwal' && <JadwalPage />}
+          {activeTab === 'laporan' && <LaporanPage />}
+        </div>
+      </main>
+    </div>
+  );
+}
